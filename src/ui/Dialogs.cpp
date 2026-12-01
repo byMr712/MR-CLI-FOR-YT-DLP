@@ -297,4 +297,94 @@ int Dialogs::showSingleVideoErrorMenu(services::LocalizationService& loc) {
     return Menu::arrowSelect(loc.tr("DOWNLOAD ERROR", "ОШИБКА СКАЧИВАНИЯ"), desc, options, 0);
 }
 
+int Dialogs::showJsChallengeMenu(bool isPlaylist, services::LocalizationService& loc) {
+    std::string desc = loc.tr(
+        "YouTube returned no video formats!\n\n"
+        "The n-signature (n-sig) challenge could not be solved, so only storyboard images\n"
+        "were available for this video. This happens when yt-dlp is outdated, or when the\n"
+        "JavaScript runtime (QuickJS) / EJS solver scripts are missing or incompatible.\n\n"
+        "Recommended: update yt-dlp - newer versions ship an updated EJS solver.\n"
+        "Guide: https://github.com/yt-dlp/yt-dlp/wiki/EJS",
+
+        "YouTube не вернул ни одного формата видео!\n\n"
+        "Не удалось решить n-signature (n-sig) challenge, поэтому для этого видео были\n"
+        "доступны только картинки-превью. Так бывает, когда yt-dlp устарел или когда\n"
+        "JavaScript-движок (QuickJS) / скрипты решателя EJS отсутствуют или несовместимы.\n\n"
+        "Рекомендуется: обновить yt-dlp - новые версии содержат обновлённый решатель EJS.\n"
+        "Руководство: https://github.com/yt-dlp/yt-dlp/wiki/EJS"
+    );
+
+    std::vector<std::string> options;
+    if (isPlaylist) {
+        options = {
+            loc.tr("Update yt-dlp now", "Обновить yt-dlp сейчас"),
+            loc.tr("Open EJS guide in browser", "Открыть руководство EJS в браузере"),
+            loc.tr("Skip this item and continue playlist", "Пропустить это видео и продолжить"),
+            loc.tr("Abort playlist download", "Прервать скачивание плейлиста")
+        };
+    } else {
+        options = {
+            loc.tr("Update yt-dlp now", "Обновить yt-dlp сейчас"),
+            loc.tr("Open EJS guide in browser", "Открыть руководство EJS в браузере"),
+            loc.tr("Retry download", "Повторить попытку скачивания"),
+            loc.tr("Cancel / Return to menu", "Отмена / Вернуться в меню")
+        };
+    }
+
+    return Menu::arrowSelect(loc.tr("JAVASCRIPT CHALLENGE NOT SOLVED", "JS-ЗАДАЧА YOUTUBE НЕ РЕШЕНА"), desc, options, 0);
+}
+
+std::string Dialogs::errorHint(domain::ErrorType type, services::LocalizationService& loc) {
+    switch (type) {
+        case domain::ErrorType::YtDlpCrash:
+            return loc.tr(
+                "[INFO] yt-dlp stopped with an internal Python error (this is not a download error).\n"
+                "  - Usually the yt-dlp build is outdated or corrupted, or yt-dlp.conf contains\n"
+                "    an option that this version does not understand.\n"
+                "  - Use \"Try updating yt-dlp\" below; if that does not help, delete yt-dlp.conf\n"
+                "    from the configs folder and try again.",
+
+                "[ИНФО] yt-dlp завершился с внутренней ошибкой Python (это не ошибка скачивания).\n"
+                "  - Обычно сборка yt-dlp устарела или повреждена, либо в yt-dlp.conf есть опция,\n"
+                "    которую эта версия не поддерживает.\n"
+                "  - Используйте пункт «Попробовать обновить yt-dlp»; если не поможет, удалите\n"
+                "    yt-dlp.conf из папки configs и попробуйте снова.");
+
+        case domain::ErrorType::FileSystemError:
+            return loc.tr(
+                "[INFO] yt-dlp could not create, write or rename the output file.\n"
+                "  - The folder may be read-only, the file may be opened by another program\n"
+                "    (player, antivirus, Explorer preview), or the disk may be full.\n"
+                "  - Check the download path in Settings and make sure there is free space.",
+
+                "[ИНФО] yt-dlp не смог создать, записать или переименовать выходной файл.\n"
+                "  - Папка может быть доступна только для чтения, файл может быть занят другой\n"
+                "    программой (плеер, антивирус, просмотр в Проводнике) или диск заполнен.\n"
+                "  - Проверьте папку загрузки в Настройках и наличие свободного места.");
+
+        case domain::ErrorType::PostprocessingError:
+            return loc.tr(
+                "[INFO] The FFmpeg step failed (merge, remux or video conversion).\n"
+                "  - FFmpeg may be missing, outdated or unable to process this container.\n"
+                "  - Update components in Settings, or pick another container (MP4 / WEBM).",
+
+                "[ИНФО] Ошибка на этапе FFmpeg (слияние, remux или конвертация видео).\n"
+                "  - FFmpeg может отсутствовать, быть устаревшим или не поддерживать этот контейнер.\n"
+                "  - Обновите компоненты в Настройках или выберите другой контейнер (MP4 / WEBM).");
+
+        case domain::ErrorType::UnsupportedUrl:
+            return loc.tr(
+                "[INFO] This link is not supported by yt-dlp.\n"
+                "  - Check the URL: it must point to a supported site or to a video page.\n"
+                "  - Supported sites: https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md",
+
+                "[ИНФО] Эта ссылка не поддерживается yt-dlp.\n"
+                "  - Проверьте URL: он должен вести на поддерживаемый сайт или страницу видео.\n"
+                "  - Список сайтов: https://github.com/yt-dlp/yt-dlp/blob/master/supportedsites.md");
+
+        default:
+            return "";
+    }
+}
+
 } // namespace mrcli::ui

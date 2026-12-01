@@ -112,6 +112,25 @@ domain::ErrorType OutputParser::classifyError(std::string_view line) {
         return domain::ErrorType::Age;
     }
 
+    // YouTube hides all video formats when the n-signature challenge cannot be
+    // solved (old yt-dlp, missing/broken JavaScript runtime or EJS scripts).
+    if (line.find("n challenge solving failed") != std::string_view::npos ||
+        line.find("Error solving n challenge") != std::string_view::npos ||
+        line.find("Some formats may be missing") != std::string_view::npos ||
+        line.find("Ensure you have a supported JavaScript runtime") != std::string_view::npos ||
+        line.find("Only images are available for download") != std::string_view::npos ||
+        line.find("wiki/EJS") != std::string_view::npos) {
+        return domain::ErrorType::JsChallenge;
+    }
+
+    // yt-dlp (a PyInstaller build) crashed instead of reporting a download error.
+    if (line.find("[PYI-") != std::string_view::npos ||
+        line.find("Failed to execute script") != std::string_view::npos ||
+        line.find("Traceback (most recent call last)") != std::string_view::npos ||
+        line.find("Invalid filter specification") != std::string_view::npos) {
+        return domain::ErrorType::YtDlpCrash;
+    }
+
     if (line.find("Login required") != std::string_view::npos ||
         line.find("invalid cookies") != std::string_view::npos ||
         line.find("no longer valid") != std::string_view::npos ||
@@ -155,6 +174,32 @@ domain::ErrorType OutputParser::classifyError(std::string_view line) {
         return domain::ErrorType::Network;
     }
 
+    if (line.find("Unsupported URL") != std::string_view::npos ||
+        line.find("no suitable InfoExtractor") != std::string_view::npos ||
+        line.find("is not a valid URL") != std::string_view::npos) {
+        return domain::ErrorType::UnsupportedUrl;
+    }
+
+    if (line.find("unable to open for writing") != std::string_view::npos ||
+        line.find("Unable to open for writing") != std::string_view::npos ||
+        line.find("Unable to rename") != std::string_view::npos ||
+        line.find("unable to rename") != std::string_view::npos ||
+        line.find("Permission denied") != std::string_view::npos ||
+        line.find("No space left on device") != std::string_view::npos ||
+        line.find("There is not enough space") != std::string_view::npos ||
+        line.find("The process cannot access the file") != std::string_view::npos ||
+        line.find("already exists. Use --force-overwrites") != std::string_view::npos) {
+        return domain::ErrorType::FileSystemError;
+    }
+
+    if (line.find("Postprocessing:") != std::string_view::npos ||
+        line.find("ffmpeg not found") != std::string_view::npos ||
+        line.find("ffmpeg is not installed") != std::string_view::npos ||
+        line.find("Error opening output file") != std::string_view::npos ||
+        line.find("Conversion failed") != std::string_view::npos) {
+        return domain::ErrorType::PostprocessingError;
+    }
+
     return domain::ErrorType::None;
 }
 
@@ -168,12 +213,18 @@ ParsedLineResult OutputParser::parseLine(std::string_view line, bool onlyAudio, 
     }
 
     // Extract Video ID from extractor lines (e.g. "[youtube] aqK0FqOQtvY: ...")
-    if (line[0] == '[') {
-        size_t bClose = line.find(']');
-        if (bClose != std::string_view::npos && bClose + 2 < line.size()) {
-            size_t colon = line.find(':', bClose + 1);
+    // yt-dlp prefixes warnings and errors, so look past the log-level tag.
+    std::string_view headerLine = line;
+    if (headerLine.rfind("WARNING: ", 0) == 0) headerLine.remove_prefix(9);
+    else if (headerLine.rfind("ERROR: ", 0) == 0) headerLine.remove_prefix(7);
+    else if (headerLine.rfind("DEBUG: ", 0) == 0) headerLine.remove_prefix(7);
+
+    if (!headerLine.empty() && headerLine[0] == '[') {
+        size_t bClose = headerLine.find(']');
+        if (bClose != std::string_view::npos && bClose + 2 < headerLine.size()) {
+            size_t colon = headerLine.find(':', bClose + 1);
             if (colon != std::string_view::npos && colon > bClose + 2) {
-                std::string possibleId = std::string(line.substr(bClose + 2, colon - (bClose + 2)));
+                std::string possibleId = std::string(headerLine.substr(bClose + 2, colon - (bClose + 2)));
                 possibleId = core::StringUtil::trim(possibleId);
                 if (possibleId != "Destination" && possibleId.find(' ') == std::string::npos &&
                     possibleId.size() >= 4 && possibleId.size() <= 64) {

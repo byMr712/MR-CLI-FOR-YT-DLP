@@ -19,6 +19,11 @@ public:
     static int showFormatErrorMenu(bool isPlaylist, services::LocalizationService& loc);
     static int showNetworkErrorMenu(bool isPlaylist, services::LocalizationService& loc);
     static int showSingleVideoErrorMenu(services::LocalizationService& loc);
+    static int showJsChallengeMenu(bool isPlaylist, services::LocalizationService& loc);
+
+    // Localized explanation for errors that have no dedicated menu.
+    // Returns an empty string when the error already has its own dialog.
+    static std::string errorHint(domain::ErrorType type, services::LocalizationService& loc);
 };
 
 } // namespace mrcli::ui

@@ -39,7 +39,12 @@ enum class ErrorType {
     FormatNotAvailable = 11,
     Network = 12,
     NetworkError = 12,
-    SkipCurrentVideo = 13
+    SkipCurrentVideo = 13,
+    JsChallenge = 14,        // n-sig / EJS solver failed: YouTube returned no video formats
+    YtDlpCrash = 15,         // yt-dlp itself died with an unhandled Python exception
+    FileSystemError = 16,    // cannot create / write / rename the output file
+    PostprocessingError = 17,// FFmpeg / remux / conversion step failed
+    UnsupportedUrl = 18      // URL is not supported by yt-dlp
 };
 
 enum class MediaKind {

@@ -383,7 +383,16 @@ domain::DownloadResult YtDlpService::execute(const domain::AppConfig& config,
                     }
                     else if (parseRes.event == LineEvent::Warning || parseRes.event == LineEvent::Error) {
                         if (parseRes.error != domain::ErrorType::None) {
-                            result.error = parseRes.error;
+                            // A root cause (e.g. unsolvable n-challenge) must not be masked
+                            // by the follow-up symptom it produces ("format not available").
+                            bool keepRootCause =
+                                (result.error == domain::ErrorType::JsChallenge ||
+                                 result.error == domain::ErrorType::YtDlpCrash) &&
+                                (parseRes.error == domain::ErrorType::FormatNotAvailable ||
+                                 parseRes.error == domain::ErrorType::GenericVideoError);
+                            if (!keepRootCause) {
+                                result.error = parseRes.error;
+                            }
                             if (parseRes.error == domain::ErrorType::PoTokenBotguard) {
                                 sawPotWarning = true;
                             }

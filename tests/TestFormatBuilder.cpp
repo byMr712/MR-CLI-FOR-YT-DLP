@@ -12,7 +12,7 @@ void testFormatBuilderAudioOnly() {
     config.audioFormat = "M4A(AAC)";
 
     std::string fmt = FormatBuilder::buildFormat(config);
-    assert(fmt.find("ba[ext=m4a]") != std::string::npos);
+    assert(fmt.find("bestaudio[acodec^=mp4a][ext=m4a]") != std::string::npos);
     assert(fmt.find("bestaudio") != std::string::npos);
     std::cout << "[PASS] testFormatBuilderAudioOnly\n";
 }
@@ -28,8 +28,8 @@ void testFormatBuilderVideoOnly() {
     config.videoFormat = "MP4(H.264)";
 
     std::string fmt = FormatBuilder::buildFormat(config);
-    assert(fmt.find("height=1080") != std::string::npos);
-    assert(fmt.find("[fps<=?60]") != std::string::npos);
+    assert(fmt.find("height<=1080") != std::string::npos);
+    assert(fmt.find("[fps<=60]") != std::string::npos);
     assert(fmt.find("[vcodec^=avc1]") != std::string::npos);
     assert(fmt.find("bestvideo") != std::string::npos);
     std::cout << "[PASS] testFormatBuilderVideoOnly\n";
@@ -46,10 +46,26 @@ void testFormatBuilderCombined() {
     config.videoFps = "30";
 
     std::string fmt = FormatBuilder::buildFormat(config);
-    assert(fmt.find("height=720") != std::string::npos);
-    assert(fmt.find("[fps<=?30]") != std::string::npos);
+    assert(fmt.find("height<=720") != std::string::npos);
+    assert(fmt.find("[fps<=30]") != std::string::npos);
     assert(fmt.find("+") != std::string::npos);
     std::cout << "[PASS] testFormatBuilderCombined\n";
+}
+
+void testFormatBuilderAutoResolution() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    AppConfig config;
+    config.videoResolution = "Auto";
+    config.videoFps = "60";
+
+    std::string fmt = FormatBuilder::buildFormat(config);
+    assert(fmt.find("Auto") == std::string::npos);
+    assert(fmt.find("height<=") == std::string::npos);
+    assert(fmt.find("[fps<=60]") != std::string::npos);
+    assert(fmt.find("bestvideo") != std::string::npos);
+    std::cout << "[PASS] testFormatBuilderAutoResolution\n";
 }
 
 int main() {
@@ -57,6 +73,7 @@ int main() {
     testFormatBuilderAudioOnly();
     testFormatBuilderVideoOnly();
     testFormatBuilderCombined();
+    testFormatBuilderAutoResolution();
     std::cout << "All FormatBuilder tests passed successfully!\n";
     return 0;
 }

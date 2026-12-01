@@ -107,6 +107,65 @@ void testOutputParserPrepSteps() {
     std::cout << "[PASS] testOutputParserPrepSteps\n";
 }
 
+void testOutputParserJsChallenge() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    auto r1 = OutputParser::parseLine(
+        "WARNING: [youtube] 0tbEyj55hPQ: n challenge solving failed: Some formats may be missing.", false, false);
+    assert(r1.error == ErrorType::JsChallenge);
+
+    auto r2 = OutputParser::parseLine("WARNING: Only images are available for download.", false, false);
+    assert(r2.error == ErrorType::JsChallenge);
+
+    std::cout << "[PASS] testOutputParserJsChallenge\n";
+}
+
+void testOutputParserYtDlpCrash() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    auto r = OutputParser::parseLine(
+        "[PYI-47904:ERROR] Failed to execute script '__main__' due to unhandled exception!", false, false);
+    assert(r.error == ErrorType::YtDlpCrash);
+
+    auto r2 = OutputParser::parseLine("SyntaxError: Invalid filter specification 'height<=Auto'", false, false);
+    assert(r2.error == ErrorType::YtDlpCrash);
+
+    std::cout << "[PASS] testOutputParserYtDlpCrash\n";
+}
+
+void testOutputParserFileSystemError() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    auto r = OutputParser::parseLine(
+        "ERROR: unable to open for writing: [Errno 13] Permission denied: 'C:\\downloads\\video.mp4'", false, false);
+    assert(r.error == ErrorType::FileSystemError);
+
+    std::cout << "[PASS] testOutputParserFileSystemError\n";
+}
+
+void testOutputParserPostprocessingError() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    auto r = OutputParser::parseLine("ERROR: Postprocessing: Conversion failed!", false, false);
+    assert(r.error == ErrorType::PostprocessingError);
+
+    std::cout << "[PASS] testOutputParserPostprocessingError\n";
+}
+
+void testOutputParserUnsupportedUrl() {
+    using namespace mrcli::services;
+    using namespace mrcli::domain;
+
+    auto r = OutputParser::parseLine("ERROR: Unsupported URL: https://example.com/video", false, false);
+    assert(r.error == ErrorType::UnsupportedUrl);
+
+    std::cout << "[PASS] testOutputParserUnsupportedUrl\n";
+}
+
 int main() {
     std::cout << "Running OutputParser tests...\n";
     testOutputParserProgress();
@@ -117,6 +176,11 @@ int main() {
     testOutputParserAlreadyInArchive();
     testOutputParserAlreadyDownloaded();
     testOutputParserPrepSteps();
+    testOutputParserJsChallenge();
+    testOutputParserYtDlpCrash();
+    testOutputParserFileSystemError();
+    testOutputParserPostprocessingError();
+    testOutputParserUnsupportedUrl();
     std::cout << "All OutputParser tests passed successfully!\n";
     return 0;
 }

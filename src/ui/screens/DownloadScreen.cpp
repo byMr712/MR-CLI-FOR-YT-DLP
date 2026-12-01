@@ -288,6 +288,11 @@ void DownloadScreen::start(const std::string& url,
         m_progressActive = false;
     }
 
+    std::string errorHint = Dialogs::errorHint(result.error, *m_ctx.loc);
+    if (!errorHint.empty()) {
+        m_ctx.logger->info(errorHint);
+    }
+
     if (result.error == domain::ErrorType::CancelledByUser) {
         InputReader::waitForKey();
         return;
@@ -420,6 +425,31 @@ void DownloadScreen::start(const std::string& url,
             m_skippedVideos.push_back(m_ctx.loc->tr("Item ", "Элемент ") + std::to_string(currentIndex) +
                                       m_ctx.loc->tr(" [Unavailable]", " [Недоступно]"));
             start(u, std::to_string(currentIndex + 1), e, true, true);
+        }
+        return;
+    }
+
+    if (result.error == domain::ErrorType::JsChallenge) {
+        int currentIndex = (result.lastProcessedItem > 0) ? result.lastProcessedItem : (s.empty() ? 1 : 1);
+        int sel = Dialogs::showJsChallengeMenu(isPl, *m_ctx.loc);
+        if (sel == 0) {
+            if (m_ctx.dependencyManager->installYtDlp()) {
+                start(u, isPl ? std::to_string(currentIndex) : s, e, isPl, true);
+            } else {
+                m_ctx.logger->error(m_ctx.loc->tr("[ERROR] Failed to update yt-dlp. Check your internet connection.",
+                                                  "[ОШИБКА] Не удалось обновить yt-dlp. Проверьте подключение к интернету."));
+                InputReader::waitForKey();
+            }
+        } else if (sel == 1) {
+            core::FileSystem::openUrlInBrowser("https://github.com/yt-dlp/yt-dlp/wiki/EJS");
+            m_ctx.logger->info(m_ctx.loc->tr("[OK] EJS guide opened in browser!", "[OK] Руководство EJS открыто в браузере!"));
+            Sleep(2000);
+        } else if (sel == 2 && isPl) {
+            m_skippedVideos.push_back(m_ctx.loc->tr("Item ", "Элемент ") + std::to_string(currentIndex) +
+                                      m_ctx.loc->tr(" [JS Challenge Failed]", " [JS-задача не решена]"));
+            start(u, std::to_string(currentIndex + 1), e, true, true);
+        } else if (sel == 2) {
+            start(u, s, e, isPl, true);
         }
         return;
     }
